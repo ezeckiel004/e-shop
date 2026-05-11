@@ -5,9 +5,11 @@
 
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { Toaster } from 'sonner';
+import { PlanProvider } from './context/PlanContext';
 import Navbar from './components/layout/Navbar';
 import Hero from './features/hero/Hero';
 import Advantages from './features/features/Advantages';
+import Pricing from './features/pricing/Pricing';
 import MultiStepForm from './features/form/MultiStepForm';
 import AdminDashboard from './features/admin/Dashboard';
 
@@ -16,8 +18,9 @@ function LandingPage() {
     <main className="bg-slate-950">
       <Hero />
       <Advantages />
+      <Pricing />
       <MultiStepForm />
-      
+
       {/* Footer */}
       <footer className="py-12 border-t border-white/5 bg-slate-950 px-6">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-6">
@@ -42,16 +45,18 @@ function LandingPage() {
 
 export default function App() {
   return (
-    <Router>
-      <Toaster position="top-right" expand={false} richColors theme="dark" />
-      <div className="min-h-screen bg-slate-950 text-slate-50">
-        <Navbar />
-        <Routes>
-          <Route path="/" element={<LandingPage />} />
-          <Route path="/admin" element={<AdminDashboard />} />
-        </Routes>
-      </div>
-    </Router>
+    <PlanProvider>
+      <Router>
+        <Toaster position="top-right" expand={false} richColors theme="dark" />
+        <div className="min-h-screen bg-slate-950 text-slate-50">
+          <Navbar />
+          <Routes>
+            <Route path="/" element={<LandingPage />} />
+            <Route path="/admin" element={<AdminDashboard />} />
+          </Routes>
+        </div>
+      </Router>
+    </PlanProvider>
   );
 }
 

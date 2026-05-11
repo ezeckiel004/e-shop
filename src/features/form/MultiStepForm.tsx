@@ -1,38 +1,31 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { 
-  User, 
-  MapPin, 
-  Briefcase, 
-  Settings, 
-  Layers, 
-  DollarSign, 
+import {
+  User,
+  MapPin,
+  Briefcase,
+  Settings,
+  Layers,
+  DollarSign,
   CheckCircle2,
   ChevronRight,
   ChevronLeft,
   Upload,
   Palette,
-  Eye
+  Eye,
+  Rocket
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
-import { ECommerceProject, ProjectStep, StoreType } from '../../types';
+import { ECommerceProject, ProjectStep, StoreType, PlanType } from '../../types';
 import { toast } from 'sonner';
-
-const steps = [
-  { id: 1, title: 'Personnel', icon: User },
-  { id: 2, title: 'Projet', icon: MapPin },
-  { id: 3, title: 'E-Shop', icon: ShoppingBagIcon },
-  { id: 4, title: 'Fonctions', icon: Settings },
-  { id: 5, title: 'Branding', icon: Palette },
-  { id: 6, title: 'Budget', icon: DollarSign },
-  { id: 7, title: 'Résumé', icon: Eye },
-];
+import { usePlan } from '../../context/PlanContext';
 
 function ShoppingBagIcon(props: any) {
   return <Briefcase {...props} />;
 }
 
 const INITIAL_DATA: Partial<ECommerceProject> = {
+  plan: 'None',
   personal: { fullName: '', email: '', whatsapp: '', company: '', country: '', city: '' },
   project: { siteName: '', domain: '', description: '', mainGoal: '', targetAudience: '', languages: [], targetCountries: [] },
   storeType: 'Fashion',
@@ -47,15 +40,27 @@ const INITIAL_DATA: Partial<ECommerceProject> = {
 };
 
 export default function MultiStepForm() {
-  const [step, setStep] = useState<ProjectStep>(1);
+  const { selectedPlan, setSelectedPlan } = usePlan();
+  const [stepIndex, setStepIndex] = useState(0); // Using index for dynamic steps
   const [formData, setFormData] = useState<Partial<ECommerceProject>>(INITIAL_DATA);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Sync with context plan
+  useEffect(() => {
+    if (selectedPlan !== 'None') {
+      setFormData(prev => ({ ...prev, plan: selectedPlan }));
+    }
+  }, [selectedPlan]);
 
   // Persistence
   useEffect(() => {
     const saved = localStorage.getItem('ecommerce-project-form');
     if (saved) {
-      setFormData(JSON.parse(saved));
+      const parsed = JSON.parse(saved);
+      setFormData(parsed);
+      if (parsed.plan && parsed.plan !== 'None') {
+        setSelectedPlan(parsed.plan);
+      }
     }
   }, []);
 
@@ -63,24 +68,37 @@ export default function MultiStepForm() {
     localStorage.setItem('ecommerce-project-form', JSON.stringify(formData));
   }, [formData]);
 
+  const allPossibleSteps = [
+    { id: 'personal', title: 'Personnel', icon: User, skip: false },
+    { id: 'project', title: 'Projet', icon: MapPin, skip: false },
+    { id: 'store', title: 'E-Shop', icon: Briefcase, skip: false },
+    { id: 'features', title: 'Fonctions', icon: Settings, skip: formData.plan !== 'None' },
+    { id: 'branding', title: 'Branding', icon: Palette, skip: false },
+    { id: 'budget', title: 'Budget', icon: DollarSign, skip: formData.plan !== 'None' },
+    { id: 'summary', title: 'Résumé', icon: Eye, skip: false },
+  ];
+
+  const activeSteps = useMemo(() => allPossibleSteps.filter(s => !s.skip), [formData.plan]);
+
   const updateFormData = (key: keyof ECommerceProject, value: any) => {
     setFormData(prev => ({ ...prev, [key]: value }));
   };
 
-  const nextStep = () => setStep(s => Math.min(s + 1, 7) as ProjectStep);
-  const prevStep = () => setStep(s => Math.max(s - 1, 1) as ProjectStep);
+  const nextStep = () => setStepIndex(s => Math.min(s + 1, activeSteps.length - 1));
+  const prevStep = () => setStepIndex(s => Math.max(s - 1, 0));
+
+  const currentStep = activeSteps[stepIndex];
 
   const handleSubmit = async () => {
     setIsSubmitting(true);
-    // Simulate API call
     await new Promise(resolve => setTimeout(resolve, 2500));
     setIsSubmitting(false);
     toast.success('Votre demande a été envoyée avec succès !');
     localStorage.removeItem('ecommerce-project-form');
+    setSelectedPlan('None');
     setFormData(INITIAL_DATA);
-    setStep(1);
-    
-    // In a real app, we would send this to a backend
+    setStepIndex(0);
+
     const projects = JSON.parse(localStorage.getItem('agency-projects') || '[]');
     const newProject = {
       ...formData,
@@ -94,35 +112,58 @@ export default function MultiStepForm() {
   return (
     <section id="create" className="py-24 relative overflow-hidden">
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-full bg-brand-primary/5 blur-3xl rounded-full" />
-      
+
       <div className="max-w-5xl mx-auto px-6 relative z-10">
         <div className="text-center mb-12">
-          <h2 className="font-display text-4xl font-bold mb-4">Lancez votre <span className="text-brand-primary">projet</span></h2>
-          <p className="text-slate-400">Remplissez ce formulaire détaillé pour obtenir une proposition sur mesure.</p>
+          {formData.plan !== 'None' && (
+            <motion.div
+              initial={{ scale: 0.8, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-brand-primary/10 border border-brand-primary/20 text-brand-primary font-bold text-sm mb-6"
+            >
+              <Rocket size={16} />
+              Plan sélectionné : {formData.plan}
+              <button
+                onClick={() => {
+                  setSelectedPlan('None');
+                  setFormData(prev => ({ ...prev, plan: 'None' }));
+                }}
+                className="ml-2 text-xs underline opacity-60 hover:opacity-100"
+              >
+                Changer
+              </button>
+            </motion.div>
+          )}
+          <h2 className="font-display text-4xl font-bold mb-4">
+            {formData.plan !== 'None' ? 'Finalisez votre projet' : 'Lancez votre projet'}
+          </h2>
+          <p className="text-slate-400">
+            {formData.plan !== 'None' ? 'Quelques informations complémentaires et nous y sommes.' : 'Remplissez ce formulaire détaillé pour obtenir une proposition sur mesure.'}
+          </p>
         </div>
 
         {/* Progress Bar */}
         <div className="mb-12 flex justify-between relative">
           <div className="absolute top-1/2 left-0 w-full h-[2px] bg-white/5 -translate-y-1/2" />
-          <div 
-            className="absolute top-1/2 left-0 h-[2px] bg-brand-primary -translate-y-1/2 transition-all duration-500" 
-            style={{ width: `${((step - 1) / 6) * 100}%` }}
+          <div
+            className="absolute top-1/2 left-0 h-[2px] bg-brand-primary -translate-y-1/2 transition-all duration-500"
+            style={{ width: `${(stepIndex / (activeSteps.length - 1)) * 100}%` }}
           />
-          {steps.map((s) => (
+          {activeSteps.map((s, idx) => (
             <div key={s.id} className="relative z-10 flex flex-col items-center">
               <button
-                onClick={() => s.id < step && setStep(s.id as ProjectStep)}
+                onClick={() => idx < stepIndex && setStepIndex(idx)}
                 className={cn(
                   "w-12 h-12 rounded-full flex items-center justify-center transition-all duration-300 border-2",
-                  step === s.id ? "bg-brand-primary border-brand-primary shadow-lg shadow-brand-primary/20 scale-110" : 
-                  step > s.id ? "bg-brand-primary/20 border-brand-primary text-brand-primary" : "bg-slate-900 border-white/10 text-slate-500"
+                  stepIndex === idx ? "bg-brand-primary border-brand-primary shadow-lg shadow-brand-primary/20 scale-110" :
+                    stepIndex > idx ? "bg-brand-primary/20 border-brand-primary text-brand-primary" : "bg-slate-900 border-white/10 text-slate-500"
                 )}
               >
                 <s.icon size={20} />
               </button>
               <span className={cn(
                 "mt-2 text-[10px] font-bold uppercase tracking-widest transition-colors hidden md:block",
-                step === s.id ? "text-brand-primary" : "text-slate-500"
+                stepIndex === idx ? "text-brand-primary" : "text-slate-500"
               )}>
                 {s.title}
               </span>
@@ -134,19 +175,19 @@ export default function MultiStepForm() {
         <div className="glass-dark p-8 md:p-12 rounded-[2.5rem] border border-white/10 shadow-2xl relative overflow-hidden">
           <AnimatePresence mode="wait">
             <motion.div
-              key={step}
+              key={currentStep.id}
               initial={{ opacity: 0, x: 20 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -20 }}
               transition={{ duration: 0.3 }}
             >
-              {step === 1 && <Step1 data={formData.personal!} update={(val) => updateFormData('personal', val)} />}
-              {step === 2 && <Step2 data={formData.project!} update={(val) => updateFormData('project', val)} />}
-              {step === 3 && <Step3 type={formData.storeType!} update={(val) => updateFormData('storeType', val)} />}
-              {step === 4 && <Step4 features={formData.features!} update={(val) => updateFormData('features', val)} />}
-              {step === 5 && <Step5 branding={formData.branding!} update={(val) => updateFormData('branding', val)} />}
-              {step === 6 && <Step6 budget={formData.budget!} update={(val) => updateFormData('budget', val)} />}
-              {step === 7 && <Summary data={formData as ECommerceProject} />}
+              {currentStep.id === 'personal' && <Step1 data={formData.personal!} update={(val) => updateFormData('personal', val)} />}
+              {currentStep.id === 'project' && <Step2 data={formData.project!} update={(val) => updateFormData('project', val)} />}
+              {currentStep.id === 'store' && <Step3 type={formData.storeType!} update={(val) => updateFormData('storeType', val)} />}
+              {currentStep.id === 'features' && <Step4 features={formData.features!} update={(val) => updateFormData('features', val)} />}
+              {currentStep.id === 'branding' && <Step5 branding={formData.branding!} update={(val) => updateFormData('branding', val)} isExpress={formData.plan !== 'None'} />}
+              {currentStep.id === 'budget' && <Step6 budget={formData.budget!} update={(val) => updateFormData('budget', val)} />}
+              {currentStep.id === 'summary' && <Summary data={formData as ECommerceProject} />}
             </motion.div>
           </AnimatePresence>
 
@@ -154,14 +195,14 @@ export default function MultiStepForm() {
           <div className="mt-12 flex justify-between items-center pt-8 border-t border-white/5">
             <button
               onClick={prevStep}
-              disabled={step === 1 || isSubmitting}
+              disabled={stepIndex === 0 || isSubmitting}
               className="flex items-center gap-2 text-slate-400 hover:text-white transition-colors disabled:opacity-0"
             >
               <ChevronLeft size={20} />
               Précédent
             </button>
-            
-            {step < 7 ? (
+
+            {stepIndex < activeSteps.length - 1 ? (
               <button
                 onClick={nextStep}
                 className="btn-primary group"
@@ -246,11 +287,11 @@ function Step2({ data, update }: { data: any, update: (val: any) => void }) {
         </div>
         <div className="space-y-2">
           <label className="text-sm font-medium text-slate-400">Description détaillée</label>
-          <textarea 
-            name="description" 
-            value={data.description} 
-            onChange={handleChange} 
-            className="input-field h-32 resize-none" 
+          <textarea
+            name="description"
+            value={data.description}
+            onChange={handleChange}
+            className="input-field h-32 resize-none"
             placeholder="Décrivez votre vision, vos besoins spécifiques..."
           />
         </div>
@@ -359,13 +400,16 @@ function Step4({ features, update }: { features: any, update: (val: any) => void
   );
 }
 
-function Step5({ branding, update }: { branding: any, update: (val: any) => void }) {
+function Step5({ branding, update, isExpress }: { branding: any, update: (val: any) => void, isExpress?: boolean }) {
   const visualStyles = ['Minimalist', 'Bold', 'Futuristic', 'Classic', 'Elegant'];
-  
+
   return (
     <div className="space-y-8">
-      <h3 className="text-2xl font-display font-bold">Branding & Style</h3>
-      
+      <div className="flex justify-between items-center">
+        <h3 className="text-2xl font-display font-bold">Branding & Style</h3>
+        {isExpress && <span className="text-[10px] font-bold text-brand-primary border border-brand-primary/20 px-2 py-0.5 rounded-full uppercase tracking-widest">Mode Express</span>}
+      </div>
+
       <div className="grid md:grid-cols-2 gap-12">
         <div className="space-y-6">
           <div className="space-y-3">
@@ -373,44 +417,46 @@ function Step5({ branding, update }: { branding: any, update: (val: any) => void
               <Upload size={16} /> Logo de la marque
             </label>
             <div className="h-40 border-2 border-dashed border-white/10 rounded-3xl flex flex-col items-center justify-center bg-white/5 hover:bg-white/10 transition-colors cursor-pointer group">
-              <p className="text-slate-500 group-hover:text-slate-300 transition-colors">Déposez votre logo ici</p>
+              <p className="text-slate-500 group-hover:text-slate-300 transition-colors text-center px-4">Déposez votre logo ici ou cliquez pour uploader</p>
               <span className="text-xs text-slate-600 mt-2">Format PNG, SVG ou AI</span>
             </div>
           </div>
 
-          <div className="space-y-4">
-            <label className="text-sm font-medium text-slate-400">Couleurs de la marque</label>
-            <div className="flex gap-6">
-              <div className="space-y-2 flex-1">
-                <input 
-                  type="color" 
-                  value={branding.primaryColor} 
-                  onChange={(e) => update({...branding, primaryColor: e.target.value})}
-                  className="w-full h-12 rounded-xl bg-transparent border-none cursor-pointer" 
-                />
-                <p className="text-[10px] text-center font-bold text-slate-500">PRINCIPALE</p>
-              </div>
-              <div className="space-y-2 flex-1">
-                <input 
-                  type="color" 
-                  value={branding.secondaryColor} 
-                  onChange={(e) => update({...branding, secondaryColor: e.target.value})}
-                  className="w-full h-12 rounded-xl bg-transparent border-none cursor-pointer" 
-                />
-                <p className="text-[10px] text-center font-bold text-slate-500">SECONDAIRE</p>
+          {!isExpress && (
+            <div className="space-y-4">
+              <label className="text-sm font-medium text-slate-400">Couleurs de la marque</label>
+              <div className="flex gap-6">
+                <div className="space-y-2 flex-1">
+                  <input
+                    type="color"
+                    value={branding.primaryColor}
+                    onChange={(e) => update({ ...branding, primaryColor: e.target.value })}
+                    className="w-full h-12 rounded-xl bg-transparent border-none cursor-pointer"
+                  />
+                  <p className="text-[10px] text-center font-bold text-slate-500 uppercase">Principal</p>
+                </div>
+                <div className="space-y-2 flex-1">
+                  <input
+                    type="color"
+                    value={branding.secondaryColor}
+                    onChange={(e) => update({ ...branding, secondaryColor: e.target.value })}
+                    className="w-full h-12 rounded-xl bg-transparent border-none cursor-pointer"
+                  />
+                  <p className="text-[10px] text-center font-bold text-slate-500 uppercase">Secondaire</p>
+                </div>
               </div>
             </div>
-          </div>
+          )}
         </div>
 
         <div className="space-y-6">
           <div className="space-y-4">
             <label className="text-sm font-medium text-slate-400">Style Visuel souhaité</label>
-            <div className="space-y-3">
+            <div className="grid grid-cols-1 gap-3">
               {visualStyles.map(style => (
                 <button
                   key={style}
-                  onClick={() => update({...branding, visualStyle: style})}
+                  onClick={() => update({ ...branding, visualStyle: style })}
                   className={cn(
                     "w-full p-4 rounded-xl border text-left flex items-center justify-between transition-all duration-300",
                     branding.visualStyle === style ? "bg-brand-primary/20 border-brand-primary" : "bg-white/5 border-white/5 hover:bg-white/10"
@@ -442,7 +488,7 @@ function Step6({ budget, update }: { budget: any, update: (val: any) => void }) 
             {budgets.map(b => (
               <button
                 key={b}
-                onClick={() => update({...budget, budgetRange: b})}
+                onClick={() => update({ ...budget, budgetRange: b })}
                 className={cn(
                   "p-4 rounded-xl border text-xs font-bold transition-all",
                   budget.budgetRange === b ? "bg-brand-primary border-brand-primary" : "bg-white/5 border-white/5"
@@ -460,7 +506,7 @@ function Step6({ budget, update }: { budget: any, update: (val: any) => void }) 
             {deadlines.map(d => (
               <button
                 key={d}
-                onClick={() => update({...budget, deadline: d})}
+                onClick={() => update({ ...budget, deadline: d })}
                 className={cn(
                   "p-4 rounded-xl border text-xs font-bold transition-all",
                   budget.deadline === d ? "bg-brand-primary border-brand-primary" : "bg-white/5 border-white/5"
@@ -501,6 +547,7 @@ function Summary({ data }: { data: ECommerceProject }) {
           <h4 className="text-brand-primary text-xs font-bold uppercase tracking-wider mb-4">Projet</h4>
           <p className="font-bold">{data.project.siteName}</p>
           <p className="text-sm text-brand-accent">{data.project.domain}</p>
+          <p className="text-[10px] font-black text-brand-primary mt-1">PLAN: {data.plan}</p>
           <p className="text-xs text-slate-500 mt-2 line-clamp-2">{data.project.description}</p>
           <div className="inline-block mt-3 px-3 py-1 rounded-full bg-white/5 text-[10px] font-bold">
             TYPE: {data.storeType}
@@ -508,17 +555,26 @@ function Summary({ data }: { data: ECommerceProject }) {
         </div>
         <div className="glass p-6 rounded-2xl border-white/5 md:col-span-2">
           <h4 className="text-brand-primary text-xs font-bold uppercase tracking-wider mb-4">Planification</h4>
-          <div className="flex flex-wrap gap-4">
+          <div className="flex flex-wrap gap-8">
+            {data.plan === 'None' ? (
+              <>
+                <div>
+                  <p className="text-xs text-slate-500 uppercase tracking-tighter">Budget</p>
+                  <p className="font-bold">{data.budget.budgetRange}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-slate-500 uppercase tracking-tighter">Délai</p>
+                  <p className="font-bold">{data.budget.deadline}</p>
+                </div>
+              </>
+            ) : (
+              <div>
+                <p className="text-xs text-slate-500 uppercase tracking-tighter">Conditions</p>
+                <p className="font-bold">Inclus dans le plan {data.plan}</p>
+              </div>
+            )}
             <div>
-              <p className="text-xs text-slate-500">Budget</p>
-              <p className="font-bold">{data.budget.budgetRange}</p>
-            </div>
-            <div>
-              <p className="text-xs text-slate-500">Délai</p>
-              <p className="font-bold">{data.budget.deadline}</p>
-            </div>
-            <div>
-              <p className="text-xs text-slate-500">Style</p>
+              <p className="text-xs text-slate-500 uppercase tracking-tighter">Style</p>
               <p className="font-bold">{data.branding.visualStyle}</p>
             </div>
           </div>

@@ -1,13 +1,13 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
-import { 
-  BarChart3, 
-  Users, 
-  Clock, 
-  CheckCircle, 
-  Search, 
-  Filter, 
-  MoreVertical, 
+import {
+  BarChart3,
+  Users,
+  Clock,
+  CheckCircle,
+  Search,
+  Filter,
+  MoreVertical,
   ArrowUpRight,
   ArrowDownRight,
   Mail,
@@ -16,13 +16,13 @@ import {
   ChevronRight,
   TrendingUp
 } from 'lucide-react';
-import { 
-  BarChart, 
-  Bar, 
-  XAxis, 
-  YAxis, 
-  CartesianGrid, 
-  Tooltip, 
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
   ResponsiveContainer,
   AreaChart,
   Area
@@ -62,7 +62,7 @@ export default function AdminDashboard() {
   return (
     <div className="min-h-screen bg-slate-950 pt-24 pb-12 px-6">
       <div className="max-w-7xl mx-auto space-y-8">
-        
+
         {/* Header */}
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
@@ -113,7 +113,7 @@ export default function AdminDashboard() {
 
         {/* Charts & Table */}
         <div className="grid lg:grid-cols-3 gap-8">
-          
+
           {/* Chart */}
           <div className="lg:col-span-2 glass p-8 rounded-[2.5rem] border-white/5">
             <div className="flex justify-between items-center mb-8">
@@ -128,14 +128,14 @@ export default function AdminDashboard() {
                 <AreaChart data={data}>
                   <defs>
                     <linearGradient id="colorLeads" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#6366f1" stopOpacity={0.3}/>
-                      <stop offset="95%" stopColor="#6366f1" stopOpacity={0}/>
+                      <stop offset="5%" stopColor="#6366f1" stopOpacity={0.3} />
+                      <stop offset="95%" stopColor="#6366f1" stopOpacity={0} />
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" stroke="#ffffff10" vertical={false} />
-                  <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fill: '#64748b', fontSize: 12}} />
+                  <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 12 }} />
                   <YAxis hide />
-                  <Tooltip 
+                  <Tooltip
                     contentStyle={{ backgroundColor: '#0f172a', border: '1px solid #ffffff10', borderRadius: '12px' }}
                     itemStyle={{ color: '#6366f1' }}
                   />
@@ -149,14 +149,14 @@ export default function AdminDashboard() {
           <div className="glass p-8 rounded-[2.5rem] border-white/5 flex flex-col">
             <h3 className="text-xl font-display font-bold mb-6">Activité récente</h3>
             <div className="space-y-6 flex-1 overflow-y-auto max-h-[300px] pr-2">
-              {[1,2,3,4].map((i) => (
+              {[1, 2, 3, 4].map((i) => (
                 <div key={i} className="flex gap-4 group cursor-pointer">
                   <div className="w-10 h-10 rounded-full bg-brand-secondary/10 flex items-center justify-center text-brand-secondary">
                     <Mail size={18} />
                   </div>
                   <div>
                     <p className="text-sm font-bold group-hover:text-brand-secondary transition-colors">Nouveau prospect: Boutique Mode UX</p>
-                    <p className="text-xs text-slate-500">Il y a {i*2} heures • Step 7 Completed</p>
+                    <p className="text-xs text-slate-500">Il y a {i * 2} heures • Step 7 Completed</p>
                   </div>
                 </div>
               ))}
@@ -188,8 +188,8 @@ export default function AdminDashboard() {
                   <tr className="border-b border-white/5">
                     <th className="pb-4 font-bold text-xs uppercase tracking-wider text-slate-500 px-4">Client</th>
                     <th className="pb-4 font-bold text-xs uppercase tracking-wider text-slate-500 px-4">Site</th>
+                    <th className="pb-4 font-bold text-xs uppercase tracking-wider text-slate-500 px-4">Plan</th>
                     <th className="pb-4 font-bold text-xs uppercase tracking-wider text-slate-500 px-4">Type</th>
-                    <th className="pb-4 font-bold text-xs uppercase tracking-wider text-slate-500 px-4">Budget</th>
                     <th className="pb-4 font-bold text-xs uppercase tracking-wider text-slate-500 px-4">Statut</th>
                     <th className="pb-4 font-bold text-xs uppercase tracking-wider text-slate-500 px-4">Actions</th>
                   </tr>
@@ -212,17 +212,22 @@ export default function AdminDashboard() {
                         <p className="text-sm font-medium">{p.project.siteName}</p>
                         <p className="text-[10px] text-slate-500 uppercase tracking-widest">{p.project.domain}</p>
                       </td>
-                      <td className="py-6 px-4 text-sm">{p.storeType}</td>
                       <td className="py-6 px-4">
-                        <div className="px-3 py-1 bg-brand-primary/10 text-brand-primary rounded-full text-xs font-bold inline-block">
-                          {p.budget.budgetRange}
+                        <div className={cn(
+                          "px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest inline-block",
+                          p.plan === 'ELITE' ? "bg-amber-500/10 text-amber-500" :
+                            p.plan === 'PRO' ? "bg-purple-500/10 text-purple-500" :
+                              p.plan === 'STARTER' ? "bg-blue-500/10 text-blue-500" : "bg-white/5 text-slate-500"
+                        )}>
+                          {p.plan}
                         </div>
                       </td>
+                      <td className="py-6 px-4 text-sm">{p.storeType}</td>
                       <td className="py-6 px-4">
                         <span className={cn(
                           "px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest",
                           p.status === 'Pending' ? "bg-amber-500/10 text-amber-500" :
-                          p.status === 'In Progress' ? "bg-blue-500/10 text-blue-500" : "bg-green-500/10 text-green-500"
+                            p.status === 'In Progress' ? "bg-blue-500/10 text-blue-500" : "bg-green-500/10 text-green-500"
                         )}>
                           {p.status}
                         </span>

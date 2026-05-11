@@ -20,6 +20,7 @@ export default function Navbar() {
   const navLinks = [
     { name: 'Accueil', href: '/' },
     { name: 'Avantages', href: '#advantages' },
+    { name: 'Tarifs', href: '#pricing' },
     { name: 'Créer mon site', href: '#create', icon: Send },
     { name: 'Admin', href: '/admin', icon: LayoutDashboard },
   ];
@@ -61,7 +62,7 @@ export default function Navbar() {
               {link.name}
             </Link>
           ))}
-          <button 
+          <button
             onClick={() => document.getElementById('create')?.scrollIntoView({ behavior: 'smooth' })}
             className="btn-primary py-2 px-5 text-sm"
           >

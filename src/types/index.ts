@@ -64,10 +64,13 @@ export interface BudgetInfo {
   premiumOptions: boolean;
 }
 
+export type PlanType = 'STARTER' | 'PRO' | 'ELITE' | 'None';
+
 export interface ECommerceProject {
   id: string;
   status: 'Pending' | 'Reviewing' | 'In Progress' | 'Completed';
   createdAt: string;
+  plan: PlanType;
   personal: PersonalInfo;
   project: ProjectInfo;
   storeType: StoreType;
