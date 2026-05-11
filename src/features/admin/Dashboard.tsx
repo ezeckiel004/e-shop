@@ -1,5 +1,8 @@
-import { useState, useEffect } from 'react';
-import { motion } from 'motion/react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { format, subDays, startOfDay, isSameDay } from 'date-fns';
+import { fr } from 'date-fns/locale';
+import { motion, AnimatePresence } from 'motion/react';
+import { toast } from 'sonner';
 import {
   BarChart3,
   Users,
@@ -13,8 +16,14 @@ import {
   Mail,
   Phone,
   MessageSquare,
+  TrendingUp,
+  Briefcase,
+  Settings,
+  Palette,
+  Layers,
+  DollarSign,
   ChevronRight,
-  TrendingUp
+  LogOut
 } from 'lucide-react';
 import {
   BarChart,
@@ -30,27 +39,86 @@ import {
 import { cn } from '../../lib/utils';
 import { ECommerceProject } from '../../types';
 
-const data = [
-  { name: 'Lun', leads: 4000 },
-  { name: 'Mar', leads: 3000 },
-  { name: 'Mer', leads: 2000 },
-  { name: 'Jeu', leads: 2780 },
-  { name: 'Ven', leads: 1890 },
-  { name: 'Sam', leads: 2390 },
-  { name: 'Dim', leads: 3490 },
-];
+
+import api from '../../lib/api';
 
 export default function AdminDashboard() {
-  const [projects, setProjects] = useState<ECommerceProject[]>([]);
+  const [projects, setProjects] = useState<any[]>([]);
+  const [selectedProject, setSelectedProject] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('All');
+  const [searchTerm, setSearchTerm] = useState('');
+
+  const fetchProjects = async () => {
+    setLoading(true);
+    try {
+      const response = await api.get('/projects');
+      setProjects(response.data);
+    } catch (error) {
+      console.error('Failed to fetch projects:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    // Simulate loading data from localStorage
-    const saved = JSON.parse(localStorage.getItem('agency-projects') || '[]');
-    setProjects(saved);
-    setLoading(false);
+    fetchProjects();
   }, []);
+
+  const updateProjectStatus = async (projectId: number, status: string) => {
+    try {
+      await api.put(`/projects/${projectId}`, { status });
+      toast.success('Statut mis à jour');
+      fetchProjects();
+    } catch (error) {
+      toast.error('Erreur lors de la mise à jour');
+    }
+  };
+
+  const deleteProject = async (projectId: number) => {
+    if (!confirm('Êtes-vous sûr de vouloir supprimer ce projet ?')) return;
+    try {
+      await api.delete(`/projects/${projectId}`);
+      toast.success('Projet supprimé');
+      fetchProjects();
+    } catch (error) {
+      toast.error('Erreur lors de la suppression');
+    }
+  };
+
+  const chartData = useMemo(() => {
+    const last7Days = Array.from({ length: 7 }, (_, i) => subDays(new Date(), 6 - i));
+    return last7Days.map(date => {
+      const dayName = format(date, 'eee', { locale: fr });
+      const count = projects.filter(p => isSameDay(new Date(p.created_at), date)).length;
+      return { name: dayName, leads: count };
+    });
+  }, [projects]);
+
+  const recentActivity = useMemo(() => {
+    return projects
+      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+      .slice(0, 5)
+      .map(p => ({
+        id: p.id,
+        title: `Nouveau prospect: ${p.site_name}`,
+        subtitle: `${p.full_name} • ${p.plan}`,
+        time: format(new Date(p.created_at), "HH:mm", { locale: fr }),
+        date: format(new Date(p.created_at), "dd MMM", { locale: fr })
+      }));
+  }, [projects]);
+
+  const filteredProjects = useMemo(() => {
+    return projects.filter(p => {
+      const matchesFilter = filter === 'All' || p.status === filter;
+      const matchesSearch =
+        p.full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        p.site_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        p.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        p.tracking_code?.toLowerCase().includes(searchTerm.toLowerCase());
+      return matchesFilter && matchesSearch;
+    });
+  }, [projects, filter, searchTerm]);
 
   const stats = [
     { label: 'Demandes Totales', value: projects.length, trend: '+12.5%', icon: BarChart3, color: 'text-blue-400' },
@@ -58,6 +126,18 @@ export default function AdminDashboard() {
     { label: 'Clients Actifs', value: projects.filter(p => p.status === 'In Progress').length, trend: '+5.2%', icon: Users, color: 'text-brand-primary' },
     { label: 'Livrées', value: projects.filter(p => p.status === 'Completed').length, trend: '+18%', icon: CheckCircle, color: 'text-green-400' },
   ];
+
+  const handleLogout = async () => {
+    try {
+      await api.post('/logout');
+    } catch (error) {
+      console.error('Logout error:', error);
+    } finally {
+      localStorage.removeItem('taswik-admin-auth');
+      localStorage.removeItem('taswik-admin-token');
+      window.location.href = '/login';
+    }
+  };
 
   return (
     <div className="min-h-screen bg-slate-950 pt-24 pb-12 px-6">
@@ -74,8 +154,12 @@ export default function AdminDashboard() {
               <TrendingUp size={16} />
               Exporter
             </button>
-            <button className="btn-primary py-2 px-6 text-sm">
-              Actualiser
+            <button
+              onClick={handleLogout}
+              className="px-4 py-2 rounded-xl bg-red-500/10 border border-red-500/20 hover:bg-red-500/20 text-red-500 transition-all text-sm font-medium flex items-center gap-2"
+            >
+              <LogOut size={16} />
+              Déconnexion
             </button>
           </div>
         </div>
@@ -123,9 +207,9 @@ export default function AdminDashboard() {
                 <option>30 derniers jours</option>
               </select>
             </div>
-            <div className="h-[300px]">
+            <div className="h-[250px] w-full mt-4">
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={data}>
+                <AreaChart data={chartData}>
                   <defs>
                     <linearGradient id="colorLeads" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="5%" stopColor="#6366f1" stopOpacity={0.3} />
@@ -149,17 +233,19 @@ export default function AdminDashboard() {
           <div className="glass p-8 rounded-[2.5rem] border-white/5 flex flex-col">
             <h3 className="text-xl font-display font-bold mb-6">Activité récente</h3>
             <div className="space-y-6 flex-1 overflow-y-auto max-h-[300px] pr-2">
-              {[1, 2, 3, 4].map((i) => (
-                <div key={i} className="flex gap-4 group cursor-pointer">
+              {recentActivity.length > 0 ? recentActivity.map((activity) => (
+                <div key={activity.id} className="flex gap-4 group cursor-pointer">
                   <div className="w-10 h-10 rounded-full bg-brand-secondary/10 flex items-center justify-center text-brand-secondary">
                     <Mail size={18} />
                   </div>
                   <div>
-                    <p className="text-sm font-bold group-hover:text-brand-secondary transition-colors">Nouveau prospect: Boutique Mode UX</p>
-                    <p className="text-xs text-slate-500">Il y a {i * 2} heures • Step 7 Completed</p>
+                    <p className="text-sm font-bold group-hover:text-brand-secondary transition-colors">{activity.title}</p>
+                    <p className="text-xs text-slate-500">{activity.date} à {activity.time} • {activity.subtitle}</p>
                   </div>
                 </div>
-              ))}
+              )) : (
+                <p className="text-sm text-slate-500 text-center py-8">Aucune activité récente.</p>
+              )}
             </div>
             <button className="w-full mt-6 py-3 rounded-xl bg-white/5 border border-white/5 hover:bg-white/10 transition-all text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2">
               Voir tout l'historique
@@ -174,7 +260,12 @@ export default function AdminDashboard() {
               <div className="flex gap-4 w-full md:w-auto">
                 <div className="relative flex-1 md:w-64">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" size={16} />
-                  <input className="w-full pl-10 pr-4 py-2 rounded-xl bg-slate-900 border border-white/10 text-sm outline-none" placeholder="Rechercher un projet..." />
+                  <input
+                    className="w-full pl-10 pr-4 py-2 rounded-xl bg-slate-900 border border-white/10 text-sm outline-none focus:border-brand-primary transition-colors"
+                    placeholder="Rechercher un projet..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                  />
                 </div>
                 <button className="p-2 rounded-xl bg-slate-900 border border-white/10 text-slate-400">
                   <Filter size={18} />
@@ -195,22 +286,30 @@ export default function AdminDashboard() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/5">
-                  {projects.length > 0 ? projects.map((p) => (
-                    <tr key={p.id} className="hover:bg-white/5 transition-colors group">
+                  {filteredProjects.length > 0 ? filteredProjects.map((p) => (
+                    <tr
+                      key={p.id}
+                      onClick={() => setSelectedProject(p)}
+                      className="hover:bg-white/5 transition-colors group cursor-pointer"
+                    >
                       <td className="py-6 px-4">
                         <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-slate-800 to-slate-900 flex items-center justify-center font-bold text-brand-primary">
-                            {p.personal.fullName.charAt(0)}
+                          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-slate-800 to-slate-900 flex items-center justify-center font-bold text-brand-primary text-lg overflow-hidden border border-white/5">
+                            {p.logo_path ? (
+                              <img src={`https://api.taswikmanager.com/storage/${p.logo_path}`} alt="Logo" className="w-full h-full object-contain" />
+                            ) : (
+                              p.full_name?.charAt(0) || 'U'
+                            )}
                           </div>
                           <div>
-                            <p className="font-bold text-sm">{p.personal.fullName}</p>
-                            <p className="text-xs text-slate-500">{p.personal.company}</p>
+                            <p className="font-bold text-sm">{p.full_name}</p>
+                            <p className="text-xs text-slate-500">{p.company || 'Individuel'}</p>
                           </div>
                         </div>
                       </td>
                       <td className="py-6 px-4">
-                        <p className="text-sm font-medium">{p.project.siteName}</p>
-                        <p className="text-[10px] text-slate-500 uppercase tracking-widest">{p.project.domain}</p>
+                        <p className="text-sm font-medium">{p.site_name}</p>
+                        <p className="text-[10px] text-slate-500 uppercase tracking-widest">{p.domain || 'Pas de domaine'}</p>
                       </td>
                       <td className="py-6 px-4">
                         <div className={cn(
@@ -222,22 +321,28 @@ export default function AdminDashboard() {
                           {p.plan}
                         </div>
                       </td>
-                      <td className="py-6 px-4 text-sm">{p.storeType}</td>
+                      <td className="py-6 px-4 text-sm">{p.store_type}</td>
                       <td className="py-6 px-4">
-                        <span className={cn(
-                          "px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest",
-                          p.status === 'Pending' ? "bg-amber-500/10 text-amber-500" :
-                            p.status === 'In Progress' ? "bg-blue-500/10 text-blue-500" : "bg-green-500/10 text-green-500"
-                        )}>
-                          {p.status}
-                        </span>
+                        <select
+                          value={p.status}
+                          onChange={(e) => updateProjectStatus(p.id, e.target.value)}
+                          className={cn(
+                            "px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest bg-slate-900 border-none outline-none cursor-pointer",
+                            p.status === 'Pending' ? "text-amber-500" :
+                              p.status === 'In Progress' ? "text-blue-500" : "text-green-500"
+                          )}
+                        >
+                          <option value="Pending">En attente</option>
+                          <option value="In Progress">En cours</option>
+                          <option value="Completed">Terminé</option>
+                        </select>
                       </td>
                       <td className="py-6 px-4">
                         <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                          <button className="p-2 hover:bg-white/10 rounded-lg text-slate-400 hover:text-white transition-all">
-                            <Mail size={16} />
-                          </button>
-                          <button className="p-2 hover:bg-white/10 rounded-lg text-slate-400 hover:text-white transition-all">
+                          <button
+                            onClick={() => deleteProject(p.id)}
+                            className="p-2 hover:bg-red-500/10 rounded-lg text-slate-400 hover:text-red-500 transition-all"
+                          >
                             <MoreVertical size={16} />
                           </button>
                         </div>
@@ -257,6 +362,192 @@ export default function AdminDashboard() {
 
         </div>
       </div>
+
+      {/* Detail Modal */}
+      <AnimatePresence>
+        {selectedProject && (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 md:p-12">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setSelectedProject(null)}
+              className="absolute inset-0 bg-slate-950/80 backdrop-blur-sm"
+            />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.9, y: 20 }}
+              className="relative w-full max-w-4xl max-h-full bg-slate-900 border border-white/10 rounded-[2.5rem] shadow-2xl overflow-hidden flex flex-col"
+            >
+              <div className="p-8 border-b border-white/5 flex justify-between items-center bg-slate-900/50 backdrop-blur-md sticky top-0 z-10">
+                <div className="flex items-center gap-4">
+                  <div className="w-12 h-12 rounded-2xl bg-brand-primary/10 flex items-center justify-center text-brand-primary">
+                    <Briefcase size={24} />
+                  </div>
+                  <div>
+                    <h2 className="text-2xl font-display font-bold">{selectedProject.site_name}</h2>
+                    <p className="text-slate-400 text-sm">Code de suivi: <span className="text-brand-primary font-mono">{selectedProject.tracking_code}</span></p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setSelectedProject(null)}
+                  className="w-10 h-10 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center transition-colors"
+                >
+                  <MoreVertical size={20} className="rotate-45" />
+                </button>
+              </div>
+
+              <div className="p-8 overflow-y-auto custom-scrollbar">
+                <div className="grid md:grid-cols-2 gap-8">
+                  {/* Client Info */}
+                  <div className="space-y-6">
+                    <section>
+                      <h4 className="text-xs font-bold uppercase tracking-widest text-slate-500 mb-4 flex items-center gap-2">
+                        <Users size={14} /> Client & Contact
+                      </h4>
+                      <div className="glass p-6 rounded-2xl border-white/5 space-y-4">
+                        <div>
+                          <p className="text-xs text-slate-500">Nom Complet</p>
+                          <p className="font-bold">{selectedProject.full_name}</p>
+                        </div>
+                        <div className="grid grid-cols-2 gap-4">
+                          <div>
+                            <p className="text-xs text-slate-500">Email</p>
+                            <p className="text-sm font-medium">{selectedProject.email}</p>
+                          </div>
+                          <div>
+                            <p className="text-xs text-slate-500">WhatsApp</p>
+                            <p className="text-sm font-medium">{selectedProject.whatsapp}</p>
+                          </div>
+                        </div>
+                        <div>
+                          <p className="text-xs text-slate-500">Entreprise</p>
+                          <p className="text-sm font-medium">{selectedProject.company || 'N/A'}</p>
+                        </div>
+                        <div>
+                          <p className="text-xs text-slate-500">Localisation</p>
+                          <p className="text-sm font-medium">{selectedProject.city}, {selectedProject.country}</p>
+                        </div>
+                      </div>
+                    </section>
+
+                    <section>
+                      <h4 className="text-xs font-bold uppercase tracking-widest text-slate-500 mb-4 flex items-center gap-2">
+                        <Settings size={14} /> Spécifications
+                      </h4>
+                      <div className="glass p-6 rounded-2xl border-white/5 space-y-4">
+                        <div className="flex justify-between">
+                          <div>
+                            <p className="text-xs text-slate-500">Type de boutique</p>
+                            <p className="font-bold">{selectedProject.store_type}</p>
+                          </div>
+                          <div>
+                            <p className="text-xs text-slate-500">Plan</p>
+                            <p className="font-bold text-brand-primary">{selectedProject.plan}</p>
+                          </div>
+                        </div>
+                        <div>
+                          <p className="text-xs text-slate-500">Domaine souhaité</p>
+                          <p className="text-sm font-medium text-brand-accent">{selectedProject.domain || 'Non défini'}</p>
+                        </div>
+                        <div>
+                          <p className="text-xs text-slate-500">Description</p>
+                          <p className="text-sm text-slate-300 leading-relaxed">{selectedProject.description}</p>
+                        </div>
+                      </div>
+                    </section>
+                  </div>
+
+                  {/* Branding & Features */}
+                  <div className="space-y-6">
+                    <section>
+                      <h4 className="text-xs font-bold uppercase tracking-widest text-slate-500 mb-4 flex items-center gap-2">
+                        <Palette size={14} /> Branding & Design
+                      </h4>
+                      <div className="glass p-6 rounded-2xl border-white/5 space-y-4">
+                        <div className="flex gap-4">
+                          <div className="flex-1">
+                            <p className="text-xs text-slate-500 mb-2">Couleurs</p>
+                            <div className="flex gap-2">
+                              <div className="w-8 h-8 rounded-lg border border-white/10" style={{ backgroundColor: selectedProject.branding?.primaryColor }} title="Primaire" />
+                              <div className="w-8 h-8 rounded-lg border border-white/10" style={{ backgroundColor: selectedProject.branding?.secondaryColor }} title="Secondaire" />
+                            </div>
+                          </div>
+                          <div className="flex-1">
+                            <p className="text-xs text-slate-500 mb-2">Style Visuel</p>
+                            <p className="font-bold">{selectedProject.branding?.visualStyle}</p>
+                          </div>
+                        </div>
+                        {selectedProject.logo_path && (
+                          <div>
+                            <p className="text-xs text-slate-500 mb-2">Logo Uploadé</p>
+                            <img
+                              src={`https://api.taswikmanager.com/storage/${selectedProject.logo_path}`}
+                              alt="Logo"
+                              className="max-h-24 object-contain rounded-xl bg-white/5 p-4 border border-white/10"
+                            />
+                          </div>
+                        )}
+                      </div>
+                    </section>
+
+                    <section>
+                      <h4 className="text-xs font-bold uppercase tracking-widest text-slate-500 mb-4 flex items-center gap-2">
+                        <Layers size={14} /> Fonctionnalités
+                      </h4>
+                      <div className="glass p-6 rounded-2xl border-white/5">
+                        <div className="grid grid-cols-2 gap-y-3 gap-x-4">
+                          {selectedProject.features && Object.entries(selectedProject.features)
+                            .filter(([_, enabled]) => enabled)
+                            .map(([key, _]) => (
+                              <div key={key} className="flex items-center gap-2 text-xs text-slate-300">
+                                <div className="w-1.5 h-1.5 rounded-full bg-brand-primary" />
+                                {key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())}
+                              </div>
+                            ))
+                          }
+                        </div>
+                      </div>
+                    </section>
+
+                    <section>
+                      <h4 className="text-xs font-bold uppercase tracking-widest text-slate-500 mb-4 flex items-center gap-2">
+                        <DollarSign size={14} /> Budget & Délais
+                      </h4>
+                      <div className="glass p-6 rounded-2xl border-white/5 grid grid-cols-2 gap-4">
+                        <div>
+                          <p className="text-xs text-slate-500">Budget</p>
+                          <p className="font-bold">{selectedProject.budget_range || 'Inclus dans le plan'}</p>
+                        </div>
+                        <div>
+                          <p className="text-xs text-slate-500">Délai estimé</p>
+                          <p className="font-bold">{selectedProject.deadline}</p>
+                        </div>
+                      </div>
+                    </section>
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-8 border-t border-white/5 bg-slate-900/50 backdrop-blur-md flex justify-end gap-4">
+                <button
+                  onClick={() => deleteProject(selectedProject.id)}
+                  className="px-6 py-3 rounded-xl bg-red-500/10 text-red-500 hover:bg-red-500 hover:text-white transition-all text-sm font-bold"
+                >
+                  Supprimer
+                </button>
+                <button
+                  onClick={() => setSelectedProject(null)}
+                  className="px-8 py-3 rounded-xl bg-brand-primary text-white hover:bg-brand-primary/90 transition-all text-sm font-bold"
+                >
+                  Fermer
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

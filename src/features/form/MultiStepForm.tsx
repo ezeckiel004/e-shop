@@ -19,6 +19,7 @@ import { cn } from '../../lib/utils';
 import { ECommerceProject, ProjectStep, StoreType, PlanType } from '../../types';
 import { toast } from 'sonner';
 import { usePlan } from '../../context/PlanContext';
+import api from '../../lib/api';
 
 function ShoppingBagIcon(props: any) {
   return <Briefcase {...props} />;
@@ -41,7 +42,7 @@ const ALGERIAN_WILAYAS = [
 
 const INITIAL_DATA: Partial<ECommerceProject> = {
   plan: 'None',
-  personal: { fullName: '', email: '', whatsapp: '', company: '', country: 'Algérie', city: '' },
+  personal: { fullName: '', email: '', whatsapp: '+213 ', company: '', country: 'Algérie', city: '' },
   project: { siteName: '', domain: '', description: '', mainGoal: '', targetAudience: '', languages: [], targetCountries: ['Algérie'] },
   storeType: 'Fashion',
   features: {
@@ -58,6 +59,7 @@ export default function MultiStepForm() {
   const { selectedPlan, setSelectedPlan } = usePlan();
   const [stepIndex, setStepIndex] = useState(0); // Using index for dynamic steps
   const [formData, setFormData] = useState<Partial<ECommerceProject>>(INITIAL_DATA);
+  const [logoFile, setLogoFile] = useState<File | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Sync with context plan
@@ -106,22 +108,53 @@ export default function MultiStepForm() {
 
   const handleSubmit = async () => {
     setIsSubmitting(true);
-    await new Promise(resolve => setTimeout(resolve, 2500));
-    setIsSubmitting(false);
-    toast.success('Votre demande a été envoyée avec succès !');
-    localStorage.removeItem('ecommerce-project-form');
-    setSelectedPlan('None');
-    setFormData(INITIAL_DATA);
-    setStepIndex(0);
+    try {
+      const data = new FormData();
+      
+      // Append all nested data as JSON strings or flat keys
+      data.append('personal[fullName]', formData.personal?.fullName || '');
+      data.append('personal[email]', formData.personal?.email || '');
+      data.append('personal[whatsapp]', formData.personal?.whatsapp || '');
+      data.append('personal[company]', formData.personal?.company || '');
+      data.append('personal[country]', formData.personal?.country || 'Algérie');
+      data.append('personal[city]', formData.personal?.city || '');
+      
+      data.append('project[siteName]', formData.project?.siteName || '');
+      data.append('project[domain]', formData.project?.domain || '');
+      data.append('project[description]', formData.project?.description || '');
+      data.append('project[mainGoal]', formData.project?.mainGoal || '');
+      data.append('project[targetAudience]', formData.project?.targetAudience || '');
+      
+      data.append('storeType', formData.storeType || 'Fashion');
+      data.append('plan', formData.plan || 'None');
+      data.append('features', JSON.stringify(formData.features || {}));
+      data.append('branding', JSON.stringify(formData.branding || {}));
+      
+      data.append('budget[budgetRange]', formData.plan === 'None' ? (formData.budget?.budgetRange || '') : 'Inclus dans le plan');
+      data.append('budget[deadline]', formData.budget?.deadline || '');
+      
+      if (logoFile) {
+        data.append('logo', logoFile);
+      }
 
-    const projects = JSON.parse(localStorage.getItem('agency-projects') || '[]');
-    const newProject = {
-      ...formData,
-      id: Math.random().toString(36).substr(2, 9),
-      createdAt: new Date().toISOString(),
-      status: 'Pending'
-    };
-    localStorage.setItem('agency-projects', JSON.stringify([...projects, newProject]));
+      const response = await api.post('/projects', data, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      });
+
+      toast.success('Votre demande a été envoyée avec succès !');
+      const trackingCode = response.data.tracking_code;
+      toast.info(`Votre code de suivi est : ${trackingCode}. Notez-le bien !`, { duration: 10000 });
+      
+      localStorage.removeItem('ecommerce-project-form');
+      setSelectedPlan('None');
+      setFormData(INITIAL_DATA);
+      setLogoFile(null);
+      setStepIndex(0);
+    } catch (error: any) {
+      toast.error('Une erreur est survenue lors de l\'envoi.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -200,7 +233,7 @@ export default function MultiStepForm() {
               {currentStep.id === 'project' && <Step2 data={formData.project!} update={(val) => updateFormData('project', val)} />}
               {currentStep.id === 'store' && <Step3 type={formData.storeType!} update={(val) => updateFormData('storeType', val)} />}
               {currentStep.id === 'features' && <Step4 features={formData.features!} update={(val) => updateFormData('features', val)} />}
-              {currentStep.id === 'branding' && <Step5 branding={formData.branding!} update={(val) => updateFormData('branding', val)} isExpress={formData.plan !== 'None'} />}
+              {currentStep.id === 'branding' && <Step5 branding={formData.branding} update={(v) => updateFormData('branding', v)} logoFile={logoFile} setLogoFile={setLogoFile} isExpress={formData.plan !== 'None'} />}
               {currentStep.id === 'budget' && <Step6 budget={formData.budget!} update={(val) => updateFormData('budget', val)} plan={formData.plan!} />}
               {currentStep.id === 'summary' && <Summary data={formData as ECommerceProject} />}
             </motion.div>
@@ -265,7 +298,21 @@ function Step1({ data, update }: { data: any, update: (val: any) => void }) {
         </div>
         <div className="space-y-2">
           <label className="text-sm font-medium text-slate-400">WhatsApp / Téléphone</label>
-          <input name="whatsapp" value={data.whatsapp} onChange={handleChange} className="input-field" placeholder="+213 5XX XX XX XX" />
+          <div className="relative">
+            <input 
+              name="whatsapp" 
+              value={data.whatsapp} 
+              onChange={(e) => {
+                let val = e.target.value;
+                if (!val.startsWith('+213 ')) {
+                  val = '+213 ' + val.replace(/^\+213\s?/, '');
+                }
+                update({ ...data, whatsapp: val });
+              }} 
+              className="input-field" 
+              placeholder="+213 5XX XX XX XX" 
+            />
+          </div>
         </div>
         <div className="space-y-2">
           <label className="text-sm font-medium text-slate-400">Entreprise (Optionnel)</label>
@@ -420,8 +467,19 @@ function Step4({ features, update }: { features: any, update: (val: any) => void
   );
 }
 
-function Step5({ branding, update, isExpress }: { branding: any, update: (val: any) => void, isExpress?: boolean }) {
+function Step5({ branding, update, logoFile, setLogoFile, isExpress }: { branding: any, update: (val: any) => void, logoFile: File | null, setLogoFile: (f: File | null) => void, isExpress?: boolean }) {
   const visualStyles = ['Minimalist', 'Bold', 'Futuristic', 'Classic', 'Elegant'];
+  const [preview, setPreview] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (logoFile) {
+      const reader = new FileReader();
+      reader.onloadend = () => setPreview(reader.result as string);
+      reader.readAsDataURL(logoFile);
+    } else {
+      setPreview(null);
+    }
+  }, [logoFile]);
 
   return (
     <div className="space-y-8">
@@ -436,10 +494,26 @@ function Step5({ branding, update, isExpress }: { branding: any, update: (val: a
             <label className="text-sm font-medium text-slate-400 flex items-center gap-2">
               <Upload size={16} /> Logo de la marque
             </label>
-            <div className="h-40 border-2 border-dashed border-white/10 rounded-3xl flex flex-col items-center justify-center bg-white/5 hover:bg-white/10 transition-colors cursor-pointer group">
-              <p className="text-slate-500 group-hover:text-slate-300 transition-colors text-center px-4">Déposez votre logo ici ou cliquez pour uploader</p>
-              <span className="text-xs text-slate-600 mt-2">Format PNG, SVG ou AI</span>
-            </div>
+            <input 
+              type="file" 
+              id="logo-upload" 
+              className="hidden" 
+              accept="image/*"
+              onChange={(e) => setLogoFile(e.target.files?.[0] || null)}
+            />
+            <label 
+              htmlFor="logo-upload"
+              className="h-40 border-2 border-dashed border-white/10 rounded-3xl flex flex-col items-center justify-center bg-white/5 hover:bg-white/10 transition-colors cursor-pointer group relative overflow-hidden"
+            >
+              {preview ? (
+                <img src={preview} alt="Logo preview" className="h-full w-full object-contain p-4" />
+              ) : (
+                <>
+                  <p className="text-slate-500 group-hover:text-slate-300 transition-colors text-center px-4">Déposez votre logo ici ou cliquez pour uploader</p>
+                  <span className="text-xs text-slate-600 mt-2">Format PNG, SVG ou AI</span>
+                </>
+              )}
+            </label>
           </div>
 
           {!isExpress && (

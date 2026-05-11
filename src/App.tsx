@@ -14,6 +14,7 @@ import Pricing from './features/pricing/Pricing';
 import MultiStepForm from './features/form/MultiStepForm';
 import AdminDashboard from './features/admin/Dashboard';
 import Login from './features/auth/Login';
+import ProjectTracking from './features/tracking/ProjectTracking';
 
 // Protected Route Wrapper
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
@@ -61,10 +62,11 @@ export default function App() {
             
             {/* Auth Routes */}
             <Route path="/login" element={<Login />} />
+            <Route path="/track" element={<><Navbar /><ProjectTracking /></>} />
             
             {/* Protected Admin Routes */}
             <Route 
-              path="/admin" 
+              path="/admin"
               element={
                 <ProtectedRoute>
                   <Navbar />

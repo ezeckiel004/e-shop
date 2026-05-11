@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { Lock, Mail, Eye, EyeOff, ArrowRight, Loader2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import api from '../../lib/api';
 
 export default function Login() {
   const [email, setEmail] = useState('');
@@ -15,18 +16,17 @@ export default function Login() {
     e.preventDefault();
     setIsLoading(true);
 
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1500));
-
-    // Simple hardcoded check for demo
-    if (email === 'admin@taswik.dz' && password === 'admin123') {
+    try {
+      const response = await api.post('/login', { email, password });
+      localStorage.setItem('taswik-admin-token', response.data.token);
       localStorage.setItem('taswik-admin-auth', 'true');
       toast.success('Connexion réussie !');
       navigate('/admin');
-    } else {
-      toast.error('Email ou mot de passe incorrect.');
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || 'Email ou mot de passe incorrect.');
+    } finally {
+      setIsLoading(false);
     }
-    setIsLoading(false);
   };
 
   return (
