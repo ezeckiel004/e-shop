@@ -39,7 +39,7 @@ const advantages = [
   },
   {
     title: "Paiements sécurisés",
-    desc: "Intégration multi-canal (Stripe, PayPal, Mobile Money) pour des transactions fluides et sûres.",
+    desc: "Intégration multi-canal (CIB, Edahabia, Baridimob) pour des transactions fluides et sûres.",
     icon: CreditCard,
     color: "from-brand-primary/20 to-violet-500/20",
     iconColor: "text-white"

@@ -18,18 +18,18 @@ export default function Hero() {
             <Sparkles size={14} />
             <span>L'agence n°1 du e-commerce sur mesure</span>
           </div>
-          
+
           <h1 className="font-display text-5xl md:text-7xl font-bold leading-tight mb-6">
             Donnez vie à votre <br />
             <span className="text-gradient">boutique idéale</span>
           </h1>
-          
+
           <p className="text-slate-400 text-lg md:text-xl mb-8 max-w-lg leading-relaxed">
             Nous forgeons des plateformes e-commerce premium, ultra-performantes et personnalisées pour propulser votre entreprise dans une nouvelle dimension.
           </p>
 
           <div className="flex flex-col sm:flex-row gap-4">
-            <button 
+            <button
               onClick={() => document.getElementById('create')?.scrollIntoView({ behavior: 'smooth' })}
               className="btn-primary group"
             >
@@ -45,16 +45,16 @@ export default function Hero() {
 
           <div className="mt-12 flex items-center gap-8 opacity-50 grayscale hover:grayscale-0 transition-all duration-500">
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded bg-white/10 flex items-center justify-center">M</div>
-              <span className="text-xs font-semibold">MasterCard</span>
+              <div className="w-8 h-8 rounded bg-white/10 flex items-center justify-center font-bold text-brand-primary">C</div>
+              <span className="text-xs font-semibold">CIB</span>
             </div>
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded bg-white/10 flex items-center justify-center">V</div>
-              <span className="text-xs font-semibold">Visa</span>
+              <div className="w-8 h-8 rounded bg-white/10 flex items-center justify-center font-bold text-brand-secondary">D</div>
+              <span className="text-xs font-semibold">Dahabia</span>
             </div>
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded bg-white/10 flex items-center justify-center">P</div>
-              <span className="text-xs font-semibold">PayPal</span>
+              <div className="w-8 h-8 rounded bg-white/10 flex items-center justify-center font-bold text-green-400">B</div>
+              <span className="text-xs font-semibold">Baridimob</span>
             </div>
           </div>
         </motion.div>
@@ -68,8 +68,8 @@ export default function Hero() {
           {/* Main Visual */}
           <div className="relative z-10 glass-dark p-4 rounded-[2.5rem] border border-white/10 shadow-2xl">
             <div className="absolute -top-10 -right-10 w-32 h-32 bg-brand-accent/30 blur-3xl animate-bounce" />
-            <img 
-              src="https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&q=80&w=2426" 
+            <img
+              src="https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&q=80&w=2426"
               alt="E-commerce Dashboard"
               className="rounded-[2rem] shadow-inner"
             />
@@ -87,7 +87,7 @@ export default function Hero() {
               </div>
               <div>
                 <p className="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Ventes</p>
-                <p className="font-display font-bold">+12,450€</p>
+                <p className="font-display font-bold">+12,450DZD</p>
               </div>
             </div>
           </motion.div>
@@ -104,7 +104,7 @@ export default function Hero() {
               <div>
                 <p className="text-xs font-bold">Site Optimisé</p>
                 <div className="flex gap-1 mt-1">
-                  {[1,2,3,4,5].map(i => <div key={i} className="w-4 h-1 rounded-full bg-brand-primary" />)}
+                  {[1, 2, 3, 4, 5].map(i => <div key={i} className="w-4 h-1 rounded-full bg-brand-primary" />)}
                 </div>
               </div>
             </div>

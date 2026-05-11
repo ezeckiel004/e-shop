@@ -24,10 +24,25 @@ function ShoppingBagIcon(props: any) {
   return <Briefcase {...props} />;
 }
 
+const ALGERIAN_WILAYAS = [
+  "01 - Adrar", "02 - Chlef", "03 - Laghouat", "04 - Oum El Bouaghi", "05 - Batna",
+  "06 - Béjaïa", "07 - Biskra", "08 - Béchar", "09 - Blida", "10 - Bouira",
+  "11 - Tamanrasset", "12 - Tébessa", "13 - Tlemcen", "14 - Tiaret", "15 - Tizi Ouzou",
+  "16 - Alger", "17 - Djelfa", "18 - Jijel", "19 - Sétif", "20 - Saïda",
+  "21 - Skikda", "22 - Sidi Bel Abbès", "23 - Annaba", "24 - Guelma", "25 - Constantine",
+  "26 - Médéa", "27 - Mostaganem", "28 - M'Sila", "29 - Mascara", "30 - Ouargla",
+  "31 - Oran", "32 - El Bayadh", "33 - Illizi", "34 - Bordj Bou Arreridj", "35 - Boumerdès",
+  "36 - El Tarf", "37 - Tindouf", "38 - Tissemsilt", "39 - El Oued", "40 - Khenchela",
+  "41 - Souk Ahras", "42 - Tipaza", "43 - Mila", "44 - Aïn Defla", "45 - Naâma",
+  "46 - Aïn Témouchent", "47 - Ghardaïa", "48 - Relizane", "49 - El M'Ghair", "50 - El Meniaa",
+  "51 - Ouled Djellal", "52 - Bordj Badji Mokhtar", "53 - Béni Abbès", "54 - Timimoun", "55 - Touggourt",
+  "56 - Djanet", "57 - In Salah", "58 - In Guezzam"
+];
+
 const INITIAL_DATA: Partial<ECommerceProject> = {
   plan: 'None',
-  personal: { fullName: '', email: '', whatsapp: '', company: '', country: '', city: '' },
-  project: { siteName: '', domain: '', description: '', mainGoal: '', targetAudience: '', languages: [], targetCountries: [] },
+  personal: { fullName: '', email: '', whatsapp: '', company: '', country: 'Algérie', city: '' },
+  project: { siteName: '', domain: '', description: '', mainGoal: '', targetAudience: '', languages: [], targetCountries: ['Algérie'] },
   storeType: 'Fashion',
   features: {
     mobileMoney: true, creditCard: true, delivery: true, stockManagement: false,
@@ -35,8 +50,8 @@ const INITIAL_DATA: Partial<ECommerceProject> = {
     promotions: true, coupons: false, mobileApp: false, adminDashboard: true,
     notifications: false, customApi: false
   },
-  branding: { primaryColor: '#6366f1', secondaryColor: '#a855f7', inspirationImages: [], visualStyle: 'Minimalist', exampleSites: [] },
-  budget: { budgetRange: '3000€ - 5000€', deadline: '1 mois', priority: 'Medium', premiumOptions: false }
+  branding: { primaryColor: '#f15a24', secondaryColor: '#223e4e', inspirationImages: [], visualStyle: 'Minimalist', exampleSites: [] },
+  budget: { budgetRange: '200.000 DA - 500.000 DA', deadline: '1 mois', priority: 'Medium', premiumOptions: false }
 };
 
 export default function MultiStepForm() {
@@ -74,7 +89,7 @@ export default function MultiStepForm() {
     { id: 'store', title: 'E-Shop', icon: Briefcase, skip: false },
     { id: 'features', title: 'Fonctions', icon: Settings, skip: formData.plan !== 'None' },
     { id: 'branding', title: 'Branding', icon: Palette, skip: false },
-    { id: 'budget', title: 'Budget', icon: DollarSign, skip: formData.plan !== 'None' },
+    { id: 'budget', title: formData.plan !== 'None' ? 'Délais' : 'Budget', icon: DollarSign, skip: false },
     { id: 'summary', title: 'Résumé', icon: Eye, skip: false },
   ];
 
@@ -186,7 +201,7 @@ export default function MultiStepForm() {
               {currentStep.id === 'store' && <Step3 type={formData.storeType!} update={(val) => updateFormData('storeType', val)} />}
               {currentStep.id === 'features' && <Step4 features={formData.features!} update={(val) => updateFormData('features', val)} />}
               {currentStep.id === 'branding' && <Step5 branding={formData.branding!} update={(val) => updateFormData('branding', val)} isExpress={formData.plan !== 'None'} />}
-              {currentStep.id === 'budget' && <Step6 budget={formData.budget!} update={(val) => updateFormData('budget', val)} />}
+              {currentStep.id === 'budget' && <Step6 budget={formData.budget!} update={(val) => updateFormData('budget', val)} plan={formData.plan!} />}
               {currentStep.id === 'summary' && <Summary data={formData as ECommerceProject} />}
             </motion.div>
           </AnimatePresence>
@@ -242,15 +257,15 @@ function Step1({ data, update }: { data: any, update: (val: any) => void }) {
       <div className="grid md:grid-cols-2 gap-6">
         <div className="space-y-2">
           <label className="text-sm font-medium text-slate-400">Nom Complet</label>
-          <input name="fullName" value={data.fullName} onChange={handleChange} className="input-field" placeholder="John Doe" />
+          <input name="fullName" value={data.fullName} onChange={handleChange} className="input-field" placeholder="Ex: Ahmed Benali" />
         </div>
         <div className="space-y-2">
           <label className="text-sm font-medium text-slate-400">Email Professionnel</label>
-          <input name="email" value={data.email} onChange={handleChange} className="input-field" placeholder="john@company.com" />
+          <input name="email" value={data.email} onChange={handleChange} className="input-field" placeholder="contact@votre-entreprise.dz" />
         </div>
         <div className="space-y-2">
           <label className="text-sm font-medium text-slate-400">WhatsApp / Téléphone</label>
-          <input name="whatsapp" value={data.whatsapp} onChange={handleChange} className="input-field" placeholder="+33 6 00 00 00 00" />
+          <input name="whatsapp" value={data.whatsapp} onChange={handleChange} className="input-field" placeholder="+213 5XX XX XX XX" />
         </div>
         <div className="space-y-2">
           <label className="text-sm font-medium text-slate-400">Entreprise (Optionnel)</label>
@@ -258,11 +273,16 @@ function Step1({ data, update }: { data: any, update: (val: any) => void }) {
         </div>
         <div className="space-y-2">
           <label className="text-sm font-medium text-slate-400">Pays</label>
-          <input name="country" value={data.country} onChange={handleChange} className="input-field" placeholder="France" />
+          <input name="country" value={data.country} readOnly className="input-field bg-slate-900/50 cursor-not-allowed opacity-70" />
         </div>
         <div className="space-y-2">
-          <label className="text-sm font-medium text-slate-400">Ville</label>
-          <input name="city" value={data.city} onChange={handleChange} className="input-field" placeholder="Paris" />
+          <label className="text-sm font-medium text-slate-400">Wilaya (Ville)</label>
+          <select name="city" value={data.city} onChange={handleChange} className="input-field bg-slate-900 border-white/10">
+            <option value="">Sélectionner une Wilaya</option>
+            {ALGERIAN_WILAYAS.map(wilaya => (
+              <option key={wilaya} value={wilaya}>{wilaya}</option>
+            ))}
+          </select>
         </div>
       </div>
     </div>
@@ -353,8 +373,8 @@ function Step3({ type, update }: { type: StoreType, update: (val: StoreType) => 
 
 function Step4({ features, update }: { features: any, update: (val: any) => void }) {
   const featureList = [
-    { id: 'mobileMoney', label: 'Mobile Money' },
-    { id: 'creditCard', label: 'Carte Bancaire' },
+    { id: 'mobileMoney', label: 'Baridimob / Wimpay' },
+    { id: 'creditCard', label: 'Carte CIB / Edahabia' },
     { id: 'delivery', label: 'Livraison Intégrée' },
     { id: 'stockManagement', label: 'Gestion Stocks' },
     { id: 'multiVendor', label: 'Multi-Vendeurs' },
@@ -474,35 +494,39 @@ function Step5({ branding, update, isExpress }: { branding: any, update: (val: a
   );
 }
 
-function Step6({ budget, update }: { budget: any, update: (val: any) => void }) {
-  const budgets = ['1500€ - 3000€', '3000€ - 5000€', '5000€ - 10000€', '10000€+'];
+function Step6({ budget, update, plan }: { budget: any, update: (val: any) => void, plan: string }) {
+  const budgets = ['100.000 DA - 200.000 DA', '200.000 DA - 500.000 DA', '500.000 DA - 1.000.000 DA', '1.000.000 DA+'];
   const deadlines = ['2 semaines', '1 mois', '2-3 mois', 'A définir'];
 
   return (
     <div className="space-y-8">
-      <h3 className="text-2xl font-display font-bold">Budget & Délais</h3>
-      <div className="grid md:grid-cols-2 gap-8">
-        <div className="space-y-4">
-          <label className="text-sm font-medium text-slate-400">Budget estimé</label>
-          <div className="grid grid-cols-2 gap-3">
-            {budgets.map(b => (
-              <button
-                key={b}
-                onClick={() => update({ ...budget, budgetRange: b })}
-                className={cn(
-                  "p-4 rounded-xl border text-xs font-bold transition-all",
-                  budget.budgetRange === b ? "bg-brand-primary border-brand-primary" : "bg-white/5 border-white/5"
-                )}
-              >
-                {b}
-              </button>
-            ))}
+      <h3 className="text-2xl font-display font-bold">
+        {plan !== 'None' ? 'Planification' : 'Budget & Délais'}
+      </h3>
+      <div className={cn("grid gap-8", plan !== 'None' ? "grid-cols-1" : "md:grid-cols-2")}>
+        {plan === 'None' && (
+          <div className="space-y-4">
+            <label className="text-sm font-medium text-slate-400">Budget estimé</label>
+            <div className="grid grid-cols-2 gap-3">
+              {budgets.map(b => (
+                <button
+                  key={b}
+                  onClick={() => update({ ...budget, budgetRange: b })}
+                  className={cn(
+                    "p-4 rounded-xl border text-xs font-bold transition-all",
+                    budget.budgetRange === b ? "bg-brand-primary border-brand-primary" : "bg-white/5 border-white/5"
+                  )}
+                >
+                  {b}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
 
         <div className="space-y-4">
           <label className="text-sm font-medium text-slate-400">Délai souhaité</label>
-          <div className="grid grid-cols-2 gap-3">
+          <div className={cn("grid gap-3", plan !== 'None' ? "grid-cols-2 md:grid-cols-4" : "grid-cols-2")}>
             {deadlines.map(d => (
               <button
                 key={d}

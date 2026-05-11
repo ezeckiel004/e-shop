@@ -22,7 +22,6 @@ export default function Navbar() {
     { name: 'Avantages', href: '#advantages' },
     { name: 'Tarifs', href: '#pricing' },
     { name: 'Créer mon site', href: '#create', icon: Send },
-    { name: 'Admin', href: '/admin', icon: LayoutDashboard },
   ];
 
   return (
@@ -34,12 +33,7 @@ export default function Navbar() {
     >
       <div className="max-w-7xl mx-auto flex items-center justify-between">
         <Link to="/" className="flex items-center gap-2 group">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-primary to-brand-secondary flex items-center justify-center shadow-lg shadow-brand-primary/20 group-hover:rotate-12 transition-transform">
-            <ShoppingCart className="text-white w-6 h-6" />
-          </div>
-          <span className="font-display font-bold text-xl tracking-tight">
-            E-Shop<span className="text-brand-primary">Forge</span>
-          </span>
+          <img src="/logo.png" alt="Taswik Manager" className="h-14 md:h-18 w-auto object-contain" />
         </Link>
 
         {/* Desktop Nav */}

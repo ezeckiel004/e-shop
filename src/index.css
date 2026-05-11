@@ -5,9 +5,9 @@
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Outfit", sans-serif;
   
-  --color-brand-primary: #6366f1;
-  --color-brand-secondary: #a855f7;
-  --color-brand-accent: #0ea5e9;
+  --color-brand-primary: #f15a24;
+  --color-brand-secondary: #223e4e;
+  --color-brand-accent: #1a2c38;
 }
 
 @layer base {
